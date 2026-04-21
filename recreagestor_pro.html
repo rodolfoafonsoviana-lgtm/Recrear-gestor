@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RecreaGestor PRO</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{--azul:#004AAD;--laranja:#FF914D;--bg:#eef2f7}
+body{margin:0;font-family:Poppins;background:var(--bg)}
+header{background:linear-gradient(135deg,#004AAD,#0066cc);color:#fff;text-align:center;padding:16px}
+.nav{display:flex;background:#fff;padding:10px}
+.nav button{flex:1;margin:4px;padding:10px;border:none;border-radius:10px;background:#ddd}
+.nav button.active{background:var(--laranja);color:#fff}
+.section{display:none;padding:15px}.section.active{display:block}
+.card{background:#fff;padding:16px;border-radius:16px;margin-bottom:12px}
+input,select{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #ccc}
+button.main{width:100%;padding:14px;border:none;border-radius:14px;background:linear-gradient(135deg,#FF914D,#ff6a00);color:#fff;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.item{padding:10px;border-radius:10px;background:#eee;text-align:center}
+.item.active{background:var(--laranja);color:#fff}
+#orcamento{background:linear-gradient(135deg,#004AAD,#0066cc);color:#fff;padding:22px;border-radius:20px;text-align:center}
+.valor{background:linear-gradient(135deg,#FF914D,#ff6a00);padding:16px;border-radius:14px;font-size:28px;font-weight:bold;margin-top:15px}
+</style>
+</head>
+<body>
+<header>RecreaGestor PRO 🚀</header>
+
+<div class="nav">
+<button onclick="show(0)" class="active">🏠</button>
+<button onclick="show(1)">🎉</button>
+<button onclick="show(2)">📁</button>
+<button onclick="show(3)">📅</button>
+</div>
+
+<div class="section active">
+<div class="card">
+<h3>📊 Dashboard</h3>
+<p>Faturamento: <strong id="fat">R$ 0</strong></p>
+<p>Eventos fechados: <strong id="eventos">0</strong></p>
+<p>Pendentes: <strong id="pendentes">0</strong></p>
+<p>Cancelados: <strong id="cancelados">0</strong></p>
+<p>Ticket médio: <strong id="ticket">R$ 0</strong></p>
+<canvas id="grafico"></canvas>
+</div>
+</div>
+
+<div class="section">
+<div class="card">
+<input id="empresa" placeholder="Empresa">
+<input id="nome" placeholder="Aniversariante">
+<input id="pai" placeholder="Nome do pai">
+<input id="mae" placeholder="Nome da mãe">
+<input id="data" type="date">
+<input id="criancas" placeholder="Qtd crianças">
+<input id="qtd" placeholder="Qtd recreadores">
+<input id="valorPessoa" placeholder="Valor por recreador">
+<input id="custos" placeholder="Custos">
+<input id="lucro" placeholder="Lucro">
+<input id="desconto" placeholder="Desconto (%)">
+<select id="status">
+<option value="fechado">🟢 Fechado</option>
+<option value="pendente">🟡 Pendente</option>
+<option value="cancelado">🔴 Cancelado</option>
+</select>
+</div>
+
+<div class="card">
+<h3>Atividades</h3>
+<input id="novaAtividade" placeholder="Nova atividade">
+<button class="main" onclick="addAtividade()">Adicionar</button>
+<div class="grid" id="grid"></div>
+</div>
+
+<div class="card">
+<div id="orcamento">
+<h3 id="cardEmpresa"></h3>
+<h2 id="cardNome"></h2>
+<p id="cardPais"></p>
+<p id="cardData"></p>
+<div id="lista"></div>
+<p id="equipe"></p>
+<p id="criancasCard"></p>
+<div class="valor" id="total"></div>
+</div>
+
+<button class="main" onclick="salvar()">💾 Salvar</button>
+<button class="main" onclick="baixar()">📥 Imagem</button>
+<button class="main" onclick="whats()">📲 WhatsApp</button>
+</div>
+</div>
+
+<div class="section">
+<div class="card">
+<h3>📁 Histórico</h3>
+<div id="historico"></div>
+</div>
+</div>
+
+<div class="section">
+<div class="card">
+<h3>📅 Agenda de Eventos</h3>
+<input type="date" id="filtroData">
+<button class="main" onclick="filtrarAgenda()">Filtrar</button>
+<div id="agenda"></div>
+</div>
+</div>
+
+<script>
+window.show=function(i){
+ document.querySelectorAll('.section').forEach((s,idx)=>s.classList.toggle('active',idx===i));
+ document.querySelectorAll('.nav button').forEach((b,idx)=>b.classList.toggle('active',idx===i));
+}
+
+const empresa=document.getElementById('empresa');
+const nome=document.getElementById('nome');
+const pai=document.getElementById('pai');
+const mae=document.getElementById('mae');
+const data=document.getElementById('data');
+const criancas=document.getElementById('criancas');
+const qtd=document.getElementById('qtd');
+const valorPessoa=document.getElementById('valorPessoa');
+const custos=document.getElementById('custos');
+const lucro=document.getElementById('lucro');
+const desconto=document.getElementById('desconto');
+const status=document.getElementById('status');
+const total=document.getElementById('total');
+
+const cardEmpresa=document.getElementById('cardEmpresa');
+const cardNome=document.getElementById('cardNome');
+const cardPais=document.getElementById('cardPais');
+const cardData=document.getElementById('cardData');
+const equipe=document.getElementById('equipe');
+const criancasCard=document.getElementById('criancasCard');
+const grid=document.getElementById('grid');
+const novaAtividade=document.getElementById('novaAtividade');
+
+let atividades=['Oficina','Pintura','Brincadeiras'];
+
+function render(){
+ grid.innerHTML='';
+ atividades.forEach(a=>{
+  const d=document.createElement('div');
+  d.className='item';
+  d.innerText=a;
+  d.onclick=()=>{d.classList.toggle('active');calc()}
+  grid.appendChild(d);
+ });
+}
+render();
+
+function addAtividade(){
+ if(!novaAtividade.value) return;
+ atividades.push(novaAtividade.value);
+ novaAtividade.value='';
+ render();
+}
+
+function calc(){
+ const base=(+qtd.value||0)*(+valorPessoa.value||0)+(+custos.value||0)+(+lucro.value||0);
+ const final=base-(base*(+desconto.value||0)/100);
+
+ total.innerText=final.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ cardEmpresa.innerText=empresa.value;
+ cardNome.innerText=nome.value;
+ cardPais.innerText=`Pai: ${pai.value} | Mãe: ${mae.value}`;
+ if(data.value) cardData.innerText=new Date(data.value).toLocaleDateString('pt-BR');
+ equipe.innerText=qtd.value+' recreadores';
+ criancasCard.innerText=criancas.value+' crianças';
+}
+
+[empresa,nome,pai,mae,data,criancas,qtd,valorPessoa,custos,lucro,desconto,status].forEach(i=>i.addEventListener('input',calc));
+
+function salvar(){
+ const item={empresa:empresa.value,nome:nome.value,valor:total.innerText,status:status.value,data:data.value};
+ let dados=JSON.parse(localStorage.getItem('orcamentos')||'[]');
+ dados.push(item);
+ localStorage.setItem('orcamentos',JSON.stringify(dados));
+ renderHistorico();
+}
+
+function excluir(index){
+ let dados=JSON.parse(localStorage.getItem('orcamentos')||'[]');
+ dados.splice(index,1);
+ localStorage.setItem('orcamentos',JSON.stringify(dados));
+ renderHistorico();
+}
+
+function renderHistorico(){
+ const h=document.getElementById('historico');
+ let dados=JSON.parse(localStorage.getItem('orcamentos')||'[]');
+ h.innerHTML='';
+ let totalValor=0;
+
+ dados.forEach((d,idx)=>{
+  const cor = d.status==='fechado' ? 'green' : d.status==='pendente' ? 'orange' : 'red';
+  h.innerHTML+=`<p><strong>${d.empresa}</strong> - ${d.nome} - ${d.valor} <span style="color:${cor}">(${d.status})</span>
+  <button onclick="excluir(${idx})">Excluir</button></p>`;
+
+  const num=Number(d.valor.replace(/[^0-9,-]+/g,'').replace(',','.'));
+  if(d.status==='fechado') totalValor+=num;
+ });
+
+ document.getElementById('eventos').innerText=dados.filter(d=>d.status==='fechado').length;
+ document.getElementById('pendentes').innerText=dados.filter(d=>d.status==='pendente').length;
+ document.getElementById('cancelados').innerText=dados.filter(d=>d.status==='cancelado').length;
+ document.getElementById('fat').innerText=totalValor.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ document.getElementById('ticket').innerText=dados.filter(d=>d.status==='fechado').length ?
+ (totalValor/dados.filter(d=>d.status==='fechado').length).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}) : 'R$ 0';
+
+ if(window.graficoChart) window.graficoChart.destroy();
+ const ctx=document.getElementById('grafico').getContext('2d');
+ window.graficoChart=new Chart(ctx,{
+  type:'bar',
+  data:{
+   labels:dados.filter(d=>d.status==='fechado').map(d=>d.nome),
+   datasets:[{
+    label:'Faturamento',
+    data:dados.filter(d=>d.status==='fechado').map(d=>Number(d.valor.replace(/[^0-9,-]+/g,'').replace(',','.')))
+   }]
+  }
+ });
+ renderAgenda();
+}
+
+function renderAgenda(){
+ const a=document.getElementById('agenda');
+ let dados=JSON.parse(localStorage.getItem('orcamentos')||'[]');
+ a.innerHTML='';
+ dados.forEach(d=>{
+  if(!d.data) return;
+  a.innerHTML+=`<p>📅 ${d.data} - ${d.nome} (${d.status})</p>`;
+ });
+}
+
+function filtrarAgenda(){
+ const dataFiltro=document.getElementById('filtroData').value;
+ const a=document.getElementById('agenda');
+ let dados=JSON.parse(localStorage.getItem('orcamentos')||'[]');
+ a.innerHTML='';
+ dados.filter(d=>d.data===dataFiltro).forEach(d=>{
+  a.innerHTML+=`<p>📅 ${d.data} - ${d.nome} (${d.status})</p>`;
+ });
+}
+
+function baixar(){
+ html2canvas(document.getElementById('orcamento')).then(c=>{
+  const a=document.createElement('a');
+  a.download='orcamento.png';
+  a.href=c.toDataURL();
+  a.click();
+ });
+}
+
+function whats(){
+ const msg=`Orçamento
+Empresa: ${empresa.value}
+Cliente: ${nome.value}
+Pai: ${pai.value}
+Mãe: ${mae.value}
+Crianças: ${criancas.value}
+Equipe: ${qtd.value}
+Valor: ${total.innerText}`;
+ window.open('https://wa.me/?text='+encodeURIComponent(msg));
+}
+
+renderHistorico();
+calc();
+</script>
+</body>
+</html>
